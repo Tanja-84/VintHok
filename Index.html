@@ -1,1 +1,1918 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>VIT NHOC: АСТРАЛЬНЫЙ ПОХОД ЗА ЖЕНЩИНАМИ</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a1a; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; font-family: 'Courier New', monospace; overflow: hidden; }
+  #gameContainer { position: relative; }
+  canvas { display: block; image-rendering: pixelated; border: 3px solid #ff6600; box-shadow: 0 0 30px #ff6600, 0 0 60px #ff3300; }
+  #ui { position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; }
+  #hud { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 12px; background: rgba(0,0,0,0.7); border-bottom: 2px solid #ff6600; }
+  .hud-stat { color: #ffcc00; font-size: 13px; text-shadow: 0 0 5px #ff6600; }
+  #dialogBox { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); width: 90%; background: rgba(0,0,0,0.92); border: 2px solid #ffcc00; padding: 10px 16px; color: #ffcc00; font-size: 13px; line-height: 1.5; display: none; text-shadow: 0 0 4px #ffaa00; }
+  #mapScreen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: none; flex-direction: column; align-items: center; justify-content: center; }
+  #upgradeScreen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: none; flex-direction: column; align-items: center; justify-content: center; color: #ffcc00; }
+  .screen-title { color: #ff6600; font-size: 22px; text-shadow: 0 0 10px #ff6600; margin-bottom: 20px; text-align: center; }
+  .btn { background: #1a0000; border: 2px solid #ff6600; color: #ffcc00; font-family: 'Courier New', monospace; font-size: 14px; padding: 10px 20px; cursor: pointer; margin: 5px; pointer-events: all; transition: all 0.2s; }
+  .btn:hover { background: #330000; box-shadow: 0 0 10px #ff6600; transform: scale(1.05); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  #startScreen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #0a0010; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .star { position: absolute; background: white; border-radius: 50%; animation: twinkle 2s infinite; }
+  @keyframes twinkle { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  #levelComplete { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.95); border: 3px solid #ffcc00; padding: 20px 40px; text-align: center; color: #ffcc00; display: none; font-size: 18px; }
+  #gameOver { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.95); border: 3px solid #ff0000; padding: 20px 40px; text-align: center; color: #ff0000; display: none; font-size: 18px; }
+  .upgrade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 500px; }
+  .upgrade-item { background: #1a0010; border: 2px solid #cc3300; padding: 12px; text-align: center; }
+  .upgrade-item h4 { color: #ff6600; margin-bottom: 5px; font-size: 13px; }
+  .upgrade-item p { color: #aaa; font-size: 11px; margin-bottom: 8px; }
+  #mobileControls { position: absolute; bottom: 0; left: 0; width: 100%; display: none; pointer-events: all; padding: 10px; }
+  .dpad { display: flex; gap: 5px; }
+  .ctrl-btn { background: rgba(255,102,0,0.4); border: 2px solid #ff6600; color: white; width: 55px; height: 55px; font-size: 20px; cursor: pointer; border-radius: 8px; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; }
+  .action-btns { display: flex; gap: 8px; margin-left: auto; }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="gameCanvas" width="800" height="480"></canvas>
+  <div id="ui">
+    <div id="hud">
+      <div class="hud-stat" id="hudLeft">❤️ <span id="hpVal">100</span> | 🔮 <span id="mpVal">50</span> | 💰 <span id="goldVal">0</span></div>
+      <div class="hud-stat" id="hudMid">⭐ LVL <span id="lvlVal">1</span> | EXP <span id="expVal">0</span>/<span id="expMax">100</span></div>
+      <div class="hud-stat" id="hudRight">👰 Жён: <span id="wivesVal">0</span>/5 | 🏆 Уровень <span id="stageVal">1</span></div>
+    </div>
+    <div id="dialogBox"></div>
+    <div id="levelComplete">
+      <div id="lcTitle" style="color:#ffcc00;font-size:24px;margin-bottom:10px;">УРОВЕНЬ ПРОЙДЕН!</div>
+      <div id="lcText" style="font-size:14px;color:#aaa;margin-bottom:15px;"></div>
+      <button class="btn" onclick="nextLevel()">ДАЛЬШЕ ➜</button>
+      <button class="btn" onclick="showUpgrade()">🔮 ПРОКАЧКА</button>
+    </div>
+    <div id="gameOver">
+      <div style="font-size:24px;margin-bottom:10px;">💀 ВИТ NHOC ПРОВАЛИЛСЯ</div>
+      <div id="goText" style="font-size:13px;color:#aaa;margin-bottom:15px;"></div>
+      <button class="btn" onclick="restartLevel()">🔄 СНОВА</button>
+      <button class="btn" onclick="goToStart()">🏠 МЕНЮ</button>
+    </div>
+    <div id="mapScreen">
+      <div class="screen-title">🗺️ КАРТА МИРА АСТРАЛА</div>
+      <canvas id="mapCanvas" width="600" height="300" style="border:2px solid #ff6600;cursor:pointer;image-rendering:pixelated;"></canvas>
+      <div style="color:#aaa;font-size:12px;margin-top:10px;">Нажмите на уровень для выбора</div>
+      <button class="btn" style="margin-top:10px;pointer-events:all;" onclick="hideMap()">✖ ЗАКРЫТЬ</button>
+    </div>
+    <div id="upgradeScreen">
+      <div class="screen-title">🔮 АСТРАЛЬНАЯ ПРОКАЧКА</div>
+      <div style="color:#aaa;margin-bottom:15px;font-size:13px;">Очков прокачки: <span id="upgradePoints" style="color:#ffcc00;">0</span></div>
+      <div class="upgrade-grid" id="upgradeGrid"></div>
+      <button class="btn" style="margin-top:15px;" onclick="hideUpgrade()">✅ ГОТОВО</button>
+    </div>
+  </div>
+  <div id="startScreen">
+    <canvas id="startCanvas" width="800" height="480" style="position:absolute;top:0;left:0;image-rendering:pixelated;"></canvas>
+    <div style="position:relative;z-index:10;text-align:center;">
+      <div style="color:#ff6600;font-size:32px;font-weight:bold;text-shadow:0 0 20px #ff3300,0 0 40px #ff6600;margin-bottom:8px;letter-spacing:3px;">🔮 VIT NHOC 🔮</div>
+      <div style="color:#ffcc00;font-size:16px;margin-bottom:5px;letter-spacing:2px;">АСТРАЛЬНЫЙ ПОХОД ЗА ЖЕНЩИНАМИ</div>
+      <div style="color:#888;font-size:12px;margin-bottom:30px;">Гомеопатическое Платформер Приключение 2026</div>
+      <button class="btn" style="font-size:16px;padding:14px 40px;" onclick="startGame()">▶ НАЧАТЬ ИГРУ</button>
+      <button class="btn" style="font-size:16px;padding:14px 40px;" onclick="showControls()">🕹️ УПРАВЛЕНИЕ</button>
+      <div id="controlsInfo" style="display:none;color:#aaa;font-size:12px;margin-top:10px;border:1px solid #444;padding:10px;background:rgba(0,0,0,0.7);">
+        ← → : Движение | Z/↑ : Прыжок | X : Атака | C : Астрал-атака<br>
+        V : Уринотерапия (лечение) | M : Карта | P : Пауза
+      </div>
+    </div>
+  </div>
+  <div id="mobileControls">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <div class="dpad">
+        <div class="ctrl-btn" id="btnLeft" ontouchstart="keys.left=true" ontouchend="keys.left=false">◀</div>
+        <div class="ctrl-btn" id="btnRight" ontouchstart="keys.right=true" ontouchend="keys.right=false">▶</div>
+      </div>
+      <div class="action-btns">
+        <div class="ctrl-btn" style="background:rgba(0,150,255,0.4);border-color:#0099ff;" ontouchstart="keys.astral=true;setTimeout(()=>keys.astral=false,100)">🔮</div>
+        <div class="ctrl-btn" style="background:rgba(0,200,0,0.4);border-color:#00cc00;" ontouchstart="keys.heal=true;setTimeout(()=>keys.heal=false,100)">💊</div>
+        <div class="ctrl-btn" style="background:rgba(255,165,0,0.4);border-color:#ffaa00;" ontouchstart="keys.attack=true;setTimeout(()=>keys.attack=false,100)">👊</div>
+        <div class="ctrl-btn" style="background:rgba(255,50,50,0.4);border-color:#ff3333;" ontouchstart="keys.jump=true;setTimeout(()=>keys.jump=false,100)">↑</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// ===================== AUDIO ENGINE =====================
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function initAudio() { if (!audioCtx) { audioCtx = new AudioCtx(); } }
+
+function playNote(freq, dur, type='square', vol=0.15, delay=0) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, audioCtx.currentTime + delay);
+  g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + delay + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+  o.start(audioCtx.currentTime + delay);
+  o.stop(audioCtx.currentTime + delay + dur + 0.05);
+}
+
+let musicInterval = null;
+let musicOn = true;
+const themes = {
+  menu: [[261,0.15],[293,0.15],[329,0.15],[392,0.3],[329,0.15],[293,0.15],[261,0.3],[196,0.3],[220,0.15],[261,0.15],[293,0.3],[261,0.15],[220,0.15],[196,0.3]],
+  level1: [[392,0.1],[440,0.1],[494,0.1],[523,0.2],[494,0.1],[440,0.1],[392,0.2],[330,0.1],[349,0.1],[392,0.1],[440,0.2],[349,0.1],[330,0.1],[294,0.2]],
+  level2: [[523,0.1],[587,0.1],[659,0.1],[698,0.2],[659,0.1],[587,0.1],[523,0.2],[440,0.1],[494,0.1],[523,0.1],[587,0.2],[440,0.1],[494,0.1],[523,0.2]],
+  boss: [[220,0.15],[196,0.15],[174,0.15],[165,0.3],[174,0.15],[196,0.15],[220,0.3],[246,0.15],[220,0.15],[196,0.15],[174,0.3],[146,0.15],[165,0.15],[174,0.3]],
+  win: [[523,0.1],[587,0.1],[659,0.1],[784,0.1],[698,0.1],[659,0.1],[784,0.2],[523,0.1],[659,0.1],[523,0.3]]
+};
+
+function playMusic(theme) {
+  if (musicInterval) clearInterval(musicInterval);
+  if (!musicOn || !audioCtx) return;
+  const notes = themes[theme] || themes.level1;
+  let i = 0;
+  let t = audioCtx.currentTime;
+  function scheduleChunk() {
+    for (let j = 0; j < 14; j++) {
+      const [freq, dur] = notes[(i + j) % notes.length];
+      playNote(freq, dur, 'square', 0.08, t - audioCtx.currentTime);
+      playNote(freq/2, dur, 'triangle', 0.04, t - audioCtx.currentTime);
+      t += dur;
+    }
+    i = (i + 14) % notes.length;
+  }
+  scheduleChunk();
+  musicInterval = setInterval(scheduleChunk, 2000);
+}
+
+function sfxJump() { playNote(440,0.1,'square',0.2); setTimeout(()=>playNote(660,0.08,'square',0.15),80); }
+function sfxAttack() { playNote(200,0.05,'sawtooth',0.25); playNote(150,0.05,'sawtooth',0.2,0.05); }
+function sfxAstral() { [400,500,600,700,800].forEach((f,i)=>playNote(f,0.1,'sine',0.15,i*0.05)); }
+function sfxHit() { playNote(100,0.1,'sawtooth',0.3); playNote(80,0.08,'sawtooth',0.25,0.05); }
+function sfxPickup() { playNote(880,0.05,'square',0.2); playNote(1100,0.05,'square',0.18,0.06); playNote(1320,0.1,'square',0.16,0.12); }
+function sfxHeal() { [261,329,392,523].forEach((f,i)=>playNote(f,0.12,'sine',0.18,i*0.08)); }
+function sfxDie() { [400,350,300,250,200,150].forEach((f,i)=>playNote(f,0.15,'sawtooth',0.2,i*0.07)); }
+function sfxLevelUp() { [261,329,392,523,659,784].forEach((f,i)=>playNote(f,0.1,'square',0.2,i*0.06)); }
+function sfxBoss() { [100,80,60].forEach((f,i)=>playNote(f,0.2,'sawtooth',0.3,i*0.15)); }
+
+// ===================== PIXEL ART SPRITES =====================
+function drawPixelSprite(ctx, sprite, x, y, scale=2, flipX=false) {
+  const pw = scale;
+  if (flipX) {
+    ctx.save();
+    ctx.translate(x + sprite[0].length * pw, y);
+    ctx.scale(-1, 1);
+    x = 0; y = 0;
+  }
+  sprite.forEach((row, ry) => {
+    row.forEach((color, rx) => {
+      if (color && color !== 0) {
+        ctx.fillStyle = color;
+        ctx.fillRect((flipX?0:x) + rx*pw, y + ry*pw, pw, pw);
+      }
+    });
+  });
+  if (flipX) ctx.restore();
+}
+
+// Vit Nhoc sprite (16x20)
+const SPRITES = {
+  player: [
+    [0,0,'#cc9955','#cc9955','#cc9955','#cc9955','#cc9955','#cc9955',0,0],
+    [0,'#cc9955','#cc9955','#cc9955','#cc9955','#cc9955','#cc9955','#cc9955','#cc9955',0],
+    [0,'#cc9955','#333333','#cc9955','#cc9955','#cc9955','#333333','#cc9955','#cc9955',0],
+    [0,'#cc9955','#cc9955','#cc9955','#ff6666','#cc9955','#cc9955','#cc9955','#cc9955',0],
+    [0,'#cc9955','#cc9955','#333333','#333333','#333333','#cc9955','#cc9955','#cc9955',0],
+    ['#993300','#993300','#993300','#993300','#993300','#993300','#993300','#993300','#993300','#993300'],
+    ['#993300','#ffddaa','#993300','#993300','#993300','#993300','#993300','#ffddaa','#993300','#993300'],
+    ['#993300','#993300','#993300','#993300','#993300','#993300','#993300','#993300','#993300','#993300'],
+    [0,'#993300','#993300','#993300','#993300','#993300','#993300','#993300','#993300',0],
+    [0,'#333333','#993300','#993300','#993300','#993300','#993300','#993300','#333333',0],
+    [0,'#333333','#333333','#993300','#993300','#993300','#993300','#333333','#333333',0],
+    [0,0,'#333333','#333333','#993300','#993300','#333333','#333333',0,0],
+    [0,0,'#333333',0,'#993300','#993300',0,'#333333',0,0],
+  ],
+  // Troll/Skeptic enemy
+  troll: [
+    [0,0,'#55aa55','#55aa55','#55aa55','#55aa55','#55aa55',0],
+    [0,'#55aa55','#55aa55','#55aa55','#55aa55','#55aa55','#55aa55','#55aa55'],
+    [0,'#55aa55','#ffffff','#55aa55','#55aa55','#55aa55','#ffffff','#55aa55'],
+    [0,'#55aa55','#55aa55','#55aa55','#55aa55','#55aa55','#55aa55','#55aa55'],
+    [0,'#55aa55','#55aa55','#55aa55','#55aa55','#55aa55','#55aa55','#55aa55'],
+    ['#228822','#228822','#228822','#228822','#228822','#228822','#228822','#228822'],
+    ['#228822','#228822','#228822','#228822','#228822','#228822','#228822','#228822'],
+    [0,'#228822','#228822',0,0,'#228822','#228822',0],
+    [0,'#228822',0,0,0,0,'#228822',0],
+  ],
+  wife: [
+    [0,0,'#ffaacc','#ffaacc','#ffaacc','#ffaacc',0,0],
+    [0,'#ffaacc','#ffaacc','#ffaacc','#ffaacc','#ffaacc','#ffaacc',0],
+    [0,'#ffaacc','#ff3366','#ffaacc','#ffaacc','#ff3366','#ffaacc',0],
+    [0,'#ffaacc','#ffaacc','#ff6666','#ffaacc','#ffaacc','#ffaacc',0],
+    [0,'#ffaacc','#ffaacc','#333333','#333333','#ffaacc','#ffaacc',0],
+    ['#ff66aa','#ff66aa','#ff66aa','#ff66aa','#ff66aa','#ff66aa','#ff66aa','#ff66aa'],
+    ['#ff66aa','#ff66aa','#ff66aa','#ff66aa','#ff66aa','#ff66aa','#ff66aa','#ff66aa'],
+    [0,'#ff66aa','#ff66aa',0,0,'#ff66aa','#ff66aa',0],
+    [0,'#ff6699',0,0,0,0,'#ff6699',0],
+  ],
+  boss_mod: [
+    [0,'#888888','#888888','#888888','#888888','#888888','#888888','#888888','#888888',0],
+    ['#888888','#888888','#888888','#888888','#888888','#888888','#888888','#888888','#888888','#888888'],
+    ['#888888','#ff0000','#ff0000','#888888','#888888','#888888','#ff0000','#ff0000','#888888','#888888'],
+    ['#888888','#888888','#888888','#888888','#ff8888','#888888','#888888','#888888','#888888','#888888'],
+    ['#888888','#888888','#ff4444','#ff4444','#ff4444','#ff4444','#888888','#888888','#888888','#888888'],
+    ['#444444','#ff0000','#444444','#444444','#444444','#444444','#444444','#ff0000','#444444','#444444'],
+    ['#444444','#444444','#444444','#444444','#444444','#444444','#444444','#444444','#444444','#444444'],
+    ['#444444','#444444','#444444','#444444','#444444','#444444','#444444','#444444','#444444','#444444'],
+    [0,'#222222','#222222','#444444','#444444','#444444','#444444','#222222','#222222',0],
+    [0,'#222222',0,0,'#444444','#444444',0,0,'#222222',0],
+  ],
+};
+
+// ===================== GAME STATE =====================
+const TILE = 32;
+const W = canvas.width, H = canvas.height;
+
+let gameState = 'start'; // start, playing, paused, map, upgrade, gameover, win
+let currentLevel = 0;
+let score = 0;
+
+const player = {
+  x: 100, y: 300, w: 20, h: 26,
+  vx: 0, vy: 0,
+  hp: 100, maxHp: 100,
+  mp: 50, maxMp: 50,
+  gold: 0, exp: 0, expNext: 100,
+  level: 1,
+  wives: 0,
+  onGround: false,
+  facing: 1,
+  attackTimer: 0,
+  attackAnim: 0,
+  invincible: 0,
+  healCooldown: 0,
+  astralCooldown: 0,
+  upgrades: { attack: 0, speed: 0, maxHp: 0, astral: 0, urine: 0 },
+  upgradePoints: 0,
+  dead: false,
+  walkFrame: 0,
+  walkTimer: 0,
+};
+
+let keys = { left:false, right:false, jump:false, attack:false, astral:false, heal:false };
+let keyJustPressed = {};
+let particles = [];
+let projectiles = [];
+let enemies = [];
+let pickups = [];
+let floatingTexts = [];
+let dialogQueue = [];
+let dialogTimer = 0;
+let currentDialog = null;
+
+// ===================== LEVEL DEFINITIONS =====================
+const ENEMY_TYPES = [
+  { name: 'Тролль', color: '#55aa55', hp: 30, dmg: 10, spd: 1.2, exp: 15, gold: 5, size: 18, sprite: 'troll', ai: 'chase', quote: 'ТЫ ШАРЛАТАН!' },
+  { name: 'Скептик', color: '#5588ff', hp: 25, dmg: 8, spd: 1.5, exp: 12, gold: 4, size: 16, sprite: 'troll', ai: 'patrol', quote: 'ГОМЕОПАТИЯ НЕ РАБОТАЕТ!' },
+  { name: 'Флудер', color: '#ffaa00', hp: 20, dmg: 5, spd: 2.0, exp: 10, gold: 3, size: 14, sprite: 'troll', ai: 'rush', quote: 'БУЭЭ БУЭЭ БУЭЭ!!!' },
+  { name: 'Модератор-Мини', color: '#aaaaaa', hp: 40, dmg: 15, spd: 1.0, exp: 20, gold: 8, size: 20, sprite: 'boss_mod', ai: 'chase', quote: 'БАН НАВСЕГДА!' },
+  { name: 'Рационалист', color: '#44cccc', hp: 35, dmg: 12, spd: 1.3, exp: 18, gold: 6, size: 18, sprite: 'troll', ai: 'patrol', quote: 'ПОКАЖИ ИССЛЕДОВАНИЯ!' },
+  { name: 'Дарвинист', color: '#88cc44', hp: 28, dmg: 9, spd: 1.6, exp: 14, gold: 5, size: 16, sprite: 'troll', ai: 'chase', quote: 'ЭТО ЭВОЛЮЦИЯ, ДУРАК!' },
+  { name: 'Врач', color: '#ffffff', hp: 45, dmg: 18, spd: 0.9, exp: 25, gold: 10, size: 20, sprite: 'troll', ai: 'patrol', quote: 'У ВАС ПАРАНОЙЯ!' },
+  { name: 'Физик', color: '#cc44ff', hp: 30, dmg: 12, spd: 1.4, exp: 16, gold: 6, size: 16, sprite: 'troll', ai: 'rush', quote: 'ЗАКОН ФИЗИКИ НЕ НАРУШИТЬ!' },
+  { name: 'Химик', color: '#ffcc44', hp: 35, dmg: 14, spd: 1.2, exp: 19, gold: 7, size: 18, sprite: 'troll', ai: 'chase', quote: 'ВОДА ПАМЯТЬ НЕ ИМЕЕТ!' },
+  { name: 'Атеист', color: '#cc2222', hp: 25, dmg: 8, spd: 1.8, exp: 12, gold: 4, size: 14, sprite: 'troll', ai: 'rush', quote: 'АСТРАЛ НЕ СУЩЕСТВУЕТ!' },
+];
+
+const BOSSES = [
+  {
+    name: '🔨 МОДЕРАТОР ФОРУМА',
+    hp: 300, maxHp: 300,
+    color: '#888888', size: 40,
+    phase: 0, phaseHp: [200, 100, 0],
+    attacks: ['ban', 'warn', 'delete'],
+    quote: 'ВАШ АККАУНТ ЗАБЛОКИРОВАН ЗА НАРУШЕНИЕ ПРАВИЛ!',
+    reward: 'Жена #1: Клавдия-Астролог',
+    sprite: 'boss_mod'
+  },
+  {
+    name: '🧪 СКЕПТИК-ГУРУ',
+    hp: 400, maxHp: 400,
+    color: '#5588ff', size: 44,
+    phase: 0, phaseHp: [266, 133, 0],
+    attacks: ['logic', 'science', 'debunk'],
+    quote: 'ВАША ЛЖЕНАУКА БУДЕТ УНИЧТОЖЕНА ДОКАЗАТЕЛЬСТВАМИ!',
+    reward: 'Жена #2: Нинель-Экстрасенс',
+    sprite: 'boss_mod'
+  },
+  {
+    name: '⚗️ ПРОФЕССОР НАУКИ',
+    hp: 500, maxHp: 500,
+    color: '#aa44ff', size: 48,
+    phase: 0, phaseHp: [333, 167, 0],
+    attacks: ['peer_review', 'meta_analysis', 'paradigm'],
+    quote: 'ДВОЙНОЕ СЛЕПОЕ ИССЛЕДОВАНИЕ УНИЧТОЖИТ ВАШУ ГОМЕОПАТИЮ!',
+    reward: 'Жена #3: Зинаида-Биоэнергет',
+    sprite: 'boss_mod'
+  },
+];
+
+const LEVELS = [
+  {
+    name: 'ФОРУМ GAMEDEV.RU',
+    bg: ['#0a0a2a', '#1a1a3a'],
+    music: 'level1',
+    platforms: [
+      {x:0,y:448,w:800,h:32,color:'#334455'},
+      {x:100,y:380,w:120,h:16,color:'#445566'},
+      {x:280,y:340,w:100,h:16,color:'#334455'},
+      {x:420,y:300,w:140,h:16,color:'#445566'},
+      {x:600,y:260,w:100,h:16,color:'#334455'},
+      {x:50,y:300,w:80,h:16,color:'#445566'},
+      {x:350,y:200,w:120,h:16,color:'#334455'},
+      {x:550,y:180,w:80,h:16,color:'#445566'},
+      {x:700,y:380,w:80,h:16,color:'#334455'},
+    ],
+    enemies: [
+      {type:0,x:300,y:416},{type:1,x:450,y:416},{type:2,x:550,y:416},
+      {type:4,x:200,y:348},{type:9,x:650,y:228},
+    ],
+    boss: 0,
+    pickups: [{type:'wife',x:720,y:220},{type:'gold',x:160,y:344},{type:'mp',x:440,y:264}],
+    scrollW: 800,
+    dialog: [
+      {char:'ВИТ NHOC', text:'Я, Вит Nhoc, ВЕЛИКИЙ МАСТЕР АСТРАЛА, иду завоёвывать форум и набирать жён!'},
+      {char:'СИСТЕМА', text:'Цель: победить Модератора и получить первую жену! Z - прыжок, X - атака, C - астрал!'},
+    ]
+  },
+  {
+    name: 'РЫНОК ЭКСТРАСЕНСОВ',
+    bg: ['#1a0a1a', '#2a0a2a'],
+    music: 'level2',
+    platforms: [
+      {x:0,y:448,w:900,h:32,color:'#442244'},
+      {x:80,y:380,w:100,h:16,color:'#553355'},
+      {x:230,y:340,w:120,h:16,color:'#442244'},
+      {x:400,y:300,w:100,h:16,color:'#553355'},
+      {x:550,y:260,w:140,h:16,color:'#442244'},
+      {x:720,y:220,w:100,h:16,color:'#553355'},
+      {x:140,y:280,w:80,h:16,color:'#442244'},
+      {x:320,y:230,w:90,h:16,color:'#553355'},
+      {x:470,y:190,w:80,h:16,color:'#442244'},
+      {x:640,y:160,w:90,h:16,color:'#553355'},
+    ],
+    enemies: [
+      {type:0,x:200,y:416},{type:3,x:350,y:416},{type:5,x:500,y:416},{type:7,x:600,y:416},
+      {type:2,x:280,y:308},{type:6,x:520,y:228},{type:8,x:450,y:158},
+    ],
+    boss: 1,
+    pickups: [{type:'wife',x:760,y:184},{type:'gold',x:150,y:248},{type:'hp',x:420,y:264},{type:'mp',x:600,y:224}],
+    scrollW: 900,
+    dialog: [
+      {char:'ВИТ NHOC', text:'Этот рынок полон скептиков! Моя уринотерапия и астральные силы победят их!'},
+      {char:'СКЕПТИК', text:'Хаха, покажи мне хоть одно рандомизированное исследование!'},
+      {char:'ВИТ NHOC', text:'Исследование?! Мне хватает ЧАКР и ИНТУИЦИИ!!!'},
+    ]
+  },
+  {
+    name: 'БАШНЯ ГУРУ-ПРОФЕССОРА',
+    bg: ['#0a1a0a', '#0a2a0a'],
+    music: 'boss',
+    platforms: [
+      {x:0,y:448,w:800,h:32,color:'#224422'},
+      {x:100,y:400,w:80,h:16,color:'#335533'},
+      {x:240,y:360,w:80,h:16,color:'#224422'},
+      {x:380,y:320,w:80,h:16,color:'#335533'},
+      {x:520,y:280,w:80,h:16,color:'#224422'},
+      {x:660,y:240,w:80,h:16,color:'#335533'},
+      {x:560,y:200,w:80,h:16,color:'#224422'},
+      {x:420,y:180,w:80,h:16,color:'#335533'},
+      {x:280,y:160,w:80,h:16,color:'#224422'},
+      {x:140,y:140,w:80,h:16,color:'#335533'},
+      {x:300,y:100,w:200,h:16,color:'#446644'},
+    ],
+    enemies: [
+      {type:0,x:180,y:416},{type:1,x:320,y:416},{type:3,x:460,y:416},{type:6,x:580,y:416},
+      {type:4,x:300,y:328},{type:8,x:540,y:248},{type:7,x:600,y:208},
+      {type:9,x:260,y:128},{type:5,x:460,y:148},
+    ],
+    boss: 2,
+    pickups: [{type:'wife',x:380,y:64},{type:'gold',x:170,y:108},{type:'hp',x:380,y:264},{type:'mp',x:540,y:164}],
+    scrollW: 800,
+    dialog: [
+      {char:'ПРОФЕССОР', text:'ВИТ NHOC! Ваши псевдонаучные бредни заканчиваются здесь!'},
+      {char:'ВИТ NHOC', text:'Я зарядил воду астральной энергией! Тебе не победить СИЛУ ВСЕЛЕННОЙ!'},
+      {char:'ПРОФЕССОР', text:'Вы просто набираете женщин в интернете через экстрасенсорику...'},
+      {char:'ВИТ NHOC', text:'ЭТО МОЯ МЕТОДИКА МНОГОЖЁНСТВА 3.0!!! АСТРАЛЬНЫЙ ПИКАП!!!'},
+    ]
+  },
+];
+
+// Camera
+let camX = 0;
+
+// ===================== BOSS STATE =====================
+let boss = null;
+let bossActive = false;
+let bossHpBar = false;
+
+function spawnBoss(levelIdx) {
+  const bdef = BOSSES[levelIdx];
+  boss = {
+    ...bdef,
+    x: W - 150 + camX, y: 350,
+    vx: -1, vy: 0,
+    hp: bdef.maxHp,
+    attackTimer: 0,
+    phase: 0,
+    flashTimer: 0,
+    dead: false,
+    w: bdef.size * 2,
+    h: bdef.size * 2,
+  };
+  bossActive = true;
+  bossHpBar = true;
+  sfxBoss();
+  showDialog(bdef.quote, 'БОСС');
+}
+
+// ===================== PARTICLES =====================
+function spawnParticles(x, y, color, n=8, speed=3) {
+  for (let i=0;i<n;i++) {
+    const a = (Math.PI*2/n)*i + Math.random()*0.5;
+    const s = speed * (0.5+Math.random());
+    particles.push({
+      x, y,
+      vx: Math.cos(a)*s, vy: Math.sin(a)*s,
+      color, life: 30+Math.random()*20,
+      size: 3+Math.random()*4,
+    });
+  }
+}
+
+function spawnAstralEffect(x, y) {
+  const colors = ['#8844ff','#aa66ff','#cc88ff','#ffffff','#ffcc00'];
+  for (let i=0;i<20;i++) {
+    const a = Math.random()*Math.PI*2;
+    const s = 2+Math.random()*5;
+    particles.push({
+      x, y,
+      vx: Math.cos(a)*s, vy: Math.sin(a)*s,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      life: 40+Math.random()*30,
+      size: 2+Math.random()*6,
+    });
+  }
+}
+
+function addFloatingText(x, y, text, color='#ffcc00') {
+  floatingTexts.push({ x, y, text, color, life: 60, vy: -1.5 });
+}
+
+// ===================== DIALOG SYSTEM =====================
+const dialogBox = document.getElementById('dialogBox');
+let dialogTimeout = null;
+
+function showDialog(text, char='ВИТ NHOC', duration=3500) {
+  dialogBox.innerHTML = `<span style="color:#ff6600">[${char}]:</span> ${text}`;
+  dialogBox.style.display = 'block';
+  if (dialogTimeout) clearTimeout(dialogTimeout);
+  dialogTimeout = setTimeout(() => { dialogBox.style.display = 'none'; }, duration);
+}
+
+function playDialogQueue(dialogs) {
+  dialogQueue = [...dialogs];
+  playNextDialog();
+}
+
+function playNextDialog() {
+  if (!dialogQueue.length) return;
+  const d = dialogQueue.shift();
+  showDialog(d.text, d.char, 3000);
+  setTimeout(playNextDialog, 3200);
+}
+
+// ===================== LEVEL LOADING =====================
+function loadLevel(idx) {
+  const lv = LEVELS[idx];
+  enemies = [];
+  pickups = [];
+  projectiles = [];
+  particles = [];
+  floatingTexts = [];
+  boss = null;
+  bossActive = false;
+  bossHpBar = false;
+  camX = 0;
+
+  player.x = 80;
+  player.y = 350;
+  player.vx = 0; player.vy = 0;
+  player.dead = false;
+  player.invincible = 0;
+  player.attackTimer = 0;
+  if (idx === 0) {
+    player.hp = player.maxHp;
+    player.mp = player.maxMp;
+  } else {
+    player.hp = Math.max(30, player.hp);
+    player.mp = Math.max(20, player.mp);
+  }
+
+  lv.enemies.forEach(e => {
+    const type = ENEMY_TYPES[e.type];
+    enemies.push({
+      ...type,
+      x: e.x, y: e.y,
+      startX: e.x,
+      vx: 0, vy: 0,
+      hp: type.hp, maxHp: type.hp,
+      attackTimer: 0,
+      dir: -1,
+      alertTimer: 0,
+      flashTimer: 0,
+      dead: false,
+      w: type.size, h: type.size,
+    });
+  });
+
+  lv.pickups.forEach(p => {
+    pickups.push({ ...p, collected: false, bobTimer: Math.random()*Math.PI*2 });
+  });
+
+  if (lv.dialog) playDialogQueue(lv.dialog);
+
+  playMusic(lv.music || 'level1');
+  updateHUD();
+}
+
+// ===================== PLATFORM COLLISION =====================
+function getPlatforms() {
+  return LEVELS[currentLevel].platforms;
+}
+
+function resolvePlatformCollision(obj) {
+  const plats = getPlatforms();
+  obj.onGround = false;
+  for (const p of plats) {
+    const px = p.x - camX;
+    if (obj.x + obj.w > px && obj.x < px + p.w) {
+      if (obj.y + obj.h > p.y && obj.y + obj.h < p.y + p.h + 12 && obj.vy >= 0) {
+        obj.y = p.y - obj.h;
+        obj.vy = 0;
+        obj.onGround = true;
+      }
+    }
+  }
+  // World floor
+  if (obj.y + obj.h > H - 32) {
+    obj.y = H - 32 - obj.h;
+    obj.vy = 0;
+    obj.onGround = true;
+  }
+}
+
+// ===================== ENEMY AI =====================
+function updateEnemies(dt) {
+  enemies.forEach(e => {
+    if (e.dead) return;
+
+    e.vy += 0.5;
+    e.flashTimer = Math.max(0, e.flashTimer - 1);
+    e.attackTimer = Math.max(0, e.attackTimer - 1);
+
+    const dx = player.x - e.x;
+    const dist = Math.abs(dx);
+
+    if (e.ai === 'chase' || e.ai === 'rush') {
+      const spd = e.ai === 'rush' ? e.spd * 1.5 : e.spd;
+      if (dist < 250) {
+        e.vx = Math.sign(dx) * spd;
+        e.dir = Math.sign(dx);
+      } else {
+        e.vx *= 0.8;
+      }
+    } else if (e.ai === 'patrol') {
+      if (e.alertTimer > 0) {
+        e.vx = Math.sign(dx) * e.spd;
+        e.alertTimer--;
+      } else {
+        e.vx = e.dir * e.spd * 0.7;
+        if (e.x < e.startX - 80 || e.x > e.startX + 80) e.dir *= -1;
+      }
+      if (dist < 150) e.alertTimer = 90;
+    }
+
+    e.x += e.vx;
+    e.y += e.vy;
+    resolvePlatformCollision(e);
+
+    // Boundary
+    if (e.x < 0) e.x = 0;
+    if (e.x + e.w > LEVELS[currentLevel].scrollW) e.x = LEVELS[currentLevel].scrollW - e.w;
+
+    // Attack player
+    if (dist < 30 && Math.abs(player.y - e.y) < 30 && e.attackTimer <= 0) {
+      if (!player.dead && player.invincible <= 0) {
+        const dmg = Math.floor(e.dmg * (0.8 + Math.random()*0.4));
+        player.hp -= dmg;
+        player.invincible = 45;
+        player.vx = -Math.sign(dx) * 4;
+        player.vy = -5;
+        sfxHit();
+        addFloatingText(player.x, player.y - 20, `-${dmg}`, '#ff4444');
+        spawnParticles(player.x + 10, player.y + 10, '#ff4444', 6);
+        if (Math.random() < 0.4) showDialog(e.quote, e.name, 2000);
+      }
+      e.attackTimer = 60;
+    }
+  });
+}
+
+// ===================== BOSS AI =====================
+function updateBoss(dt) {
+  if (!boss || boss.dead) return;
+
+  boss.vy += 0.4;
+  boss.flashTimer = Math.max(0, boss.flashTimer - 1);
+  boss.attackTimer = Math.max(0, boss.attackTimer - 1);
+
+  const dx = player.x - (boss.x - camX);
+  const dist = Math.abs(dx);
+
+  // Phase changes
+  if (boss.hp < boss.phaseHp[0] && boss.phase === 0) {
+    boss.phase = 1;
+    showDialog('ФА-ЗА 2! Я УДВАИВАЮ УСИЛИЯ!!!', 'БОСС');
+    sfxBoss();
+    spawnAstralEffect(boss.x - camX + boss.w/2, boss.y + boss.h/2);
+  }
+  if (boss.hp < boss.phaseHp[1] && boss.phase === 1) {
+    boss.phase = 2;
+    showDialog('ФИНАЛЬНАЯ ФАЗА!!! УМРИ, ВИТ NHOC!!!', 'БОСС');
+    sfxBoss();
+  }
+
+  const spd = 1.5 + boss.phase * 0.7;
+  boss.vx = Math.sign(dx) * spd;
+  boss.x += boss.vx;
+  boss.y += boss.vy;
+
+  // Keep in world
+  if (boss.x - camX < 50) { boss.x = 50 + camX; boss.vx = 1; }
+  if (boss.x - camX + boss.w > W - 50) { boss.x = W - 50 - boss.w + camX; boss.vx = -1; }
+
+  resolvePlatformCollision({ ...boss, x: boss.x - camX, onGround: false, vy: boss.vy,
+    get y() {return boss.y;}, set y(v){boss.y=v;},
+    get vy() {return boss.vy;}, set vy(v){boss.vy=v;}
+  });
+
+  // Boss attacks
+  if (boss.attackTimer <= 0) {
+    const rate = boss.phase === 0 ? 90 : boss.phase === 1 ? 60 : 40;
+    // Shoot projectiles
+    if (dist < 400) {
+      const bx = boss.x - camX + boss.w/2;
+      const by = boss.y + boss.h/2;
+      const angle = Math.atan2(player.y - by, player.x - bx);
+      const projectileCount = 1 + boss.phase;
+      for (let i = 0; i < projectileCount; i++) {
+        const spread = (i - (projectileCount-1)/2) * 0.3;
+        projectiles.push({
+          x: bx, y: by,
+          vx: Math.cos(angle + spread) * (4 + boss.phase),
+          vy: Math.sin(angle + spread) * (4 + boss.phase),
+          color: boss.color,
+          dmg: 15 + boss.phase * 8,
+          fromBoss: true,
+          life: 100,
+          size: 8,
+        });
+      }
+      sfxAttack();
+    }
+    // Melee
+    if (dist < 50 && player.invincible <= 0) {
+      const dmg = 20 + boss.phase * 10;
+      player.hp -= dmg;
+      player.invincible = 60;
+      player.vx = -Math.sign(dx) * 6;
+      player.vy = -7;
+      sfxHit();
+      addFloatingText(player.x, player.y - 20, `-${dmg}`, '#ff0000');
+    }
+    boss.attackTimer = rate;
+  }
+}
+
+// ===================== PROJECTILES =====================
+function updateProjectiles() {
+  projectiles = projectiles.filter(p => {
+    p.x += p.vx; p.y += p.vy;
+    p.life--;
+    if (p.life <= 0) return false;
+    if (p.fromBoss) {
+      p.vy += 0.15;
+      if (!player.dead && player.invincible <= 0) {
+        const dx = p.x - (player.x + player.w/2);
+        const dy = p.y - (player.y + player.h/2);
+        if (Math.sqrt(dx*dx+dy*dy) < 14) {
+          player.hp -= p.dmg;
+          player.invincible = 45;
+          player.vx = Math.sign(p.vx) * 3;
+          sfxHit();
+          addFloatingText(player.x, player.y-20, `-${p.dmg}`, '#ff0000');
+          spawnParticles(p.x, p.y, p.color, 5);
+          return false;
+        }
+      }
+    } else {
+      // Player projectile
+      let hit = false;
+      enemies.forEach(e => {
+        if (e.dead) return;
+        const ex = e.x - camX;
+        if (Math.abs(p.x - ex - e.w/2) < e.w/2 + 4 && Math.abs(p.y - e.y - e.h/2) < e.h/2 + 4) {
+          hitEnemy(e, p.dmg, p);
+          spawnParticles(p.x, p.y, '#8844ff', 6);
+          hit = true;
+        }
+      });
+      if (boss && !boss.dead) {
+        const bx = boss.x - camX;
+        if (Math.abs(p.x - bx - boss.w/2) < boss.w/2 + 8 && Math.abs(p.y - boss.y - boss.h/2) < boss.h/2 + 8) {
+          hitBoss(p.dmg);
+          spawnParticles(p.x, p.y, '#ff6600', 8);
+          hit = true;
+        }
+      }
+      if (hit) return false;
+      // Wall check
+      if (p.x < 0 || p.x > W) return false;
+    }
+    return true;
+  });
+}
+
+// ===================== ATTACKING =====================
+function doAttack() {
+  if (player.attackTimer > 0) return;
+  sfxAttack();
+  player.attackTimer = 25;
+  player.attackAnim = 15;
+
+  const ax = player.facing === 1 ? player.x + player.w : player.x - 30;
+  const ar = 35;
+
+  enemies.forEach(e => {
+    if (e.dead) return;
+    const ex = e.x - camX;
+    if (Math.abs(ex + e.w/2 - (ax + ar/2)) < ar + e.w/2 && Math.abs(e.y - player.y) < 35) {
+      const dmg = 15 + player.upgrades.attack * 5 + Math.floor(Math.random()*10);
+      hitEnemy(e, dmg);
+    }
+  });
+
+  if (boss && !boss.dead) {
+    const bx = boss.x - camX;
+    if (Math.abs(bx + boss.w/2 - (ax + ar/2)) < ar + boss.w/2 && Math.abs(boss.y - player.y) < 50) {
+      const dmg = 15 + player.upgrades.attack * 5 + Math.floor(Math.random()*10);
+      hitBoss(dmg);
+    }
+  }
+
+  spawnParticles(ax, player.y + 10, '#ff9900', 5, 4);
+}
+
+function doAstralAttack() {
+  if (player.astralCooldown > 0 || player.mp < 15) return;
+  sfxAstral();
+  player.mp -= 15;
+  player.astralCooldown = 120;
+  spawnAstralEffect(player.x + player.w/2, player.y + player.h/2);
+  addFloatingText(player.x, player.y - 30, '🔮 АСТРАЛ!', '#8844ff');
+
+  const range = 180 + player.upgrades.astral * 40;
+  const dmg = 25 + player.upgrades.astral * 10;
+
+  enemies.forEach(e => {
+    if (e.dead) return;
+    const ex = e.x - camX;
+    const dist = Math.abs(ex - player.x);
+    if (dist < range) {
+      hitEnemy(e, dmg + Math.floor(Math.random()*15));
+      // Stun
+      e.vx = Math.sign(ex - player.x) * 5;
+      e.vy = -4;
+    }
+  });
+
+  // Shoot 3 projectiles
+  [-0.3, 0, 0.3].forEach(spread => {
+    projectiles.push({
+      x: player.x + player.w/2,
+      y: player.y + player.h/2,
+      vx: player.facing * (6 + Math.abs(spread) * 2) * Math.cos(spread),
+      vy: Math.sin(spread) * 4 - 1,
+      color: '#8844ff',
+      dmg: dmg,
+      fromBoss: false,
+      life: 60,
+      size: 10,
+    });
+  });
+
+  if (boss && !boss.dead) {
+    const bx = boss.x - camX;
+    if (Math.abs(bx - player.x) < range) {
+      hitBoss(dmg * 1.5);
+    }
+  }
+}
+
+function doHeal() {
+  if (player.healCooldown > 0) return;
+  sfxHeal();
+  const heal = 20 + player.upgrades.urine * 10;
+  player.hp = Math.min(player.maxHp, player.hp + heal);
+  player.healCooldown = 300;
+  addFloatingText(player.x, player.y-30, `💊 +${heal} УРИНОТЕРАПИЯ!`, '#44ff44');
+  spawnParticles(player.x + 10, player.y + 10, '#88ff88', 8, 2);
+  const jokes = [
+    'Пью мочу для здоровья! Работает лучше антибиотиков!',
+    'Гомеопатическая уринотерапия - 10 из 10!',
+    'Заряженная астралом моча восстанавливает чакры!'
+  ];
+  showDialog(jokes[Math.floor(Math.random()*jokes.length)], 'ВИТ NHOC', 2500);
+}
+
+function hitEnemy(e, dmg) {
+  e.hp -= dmg;
+  e.flashTimer = 12;
+  e.vx = Math.sign(player.x - (e.x - camX)) * -3;
+  spawnParticles(e.x - camX + e.w/2, e.y + e.h/2, '#ffaa00', 5);
+  addFloatingText(e.x - camX, e.y - 10, `-${dmg}`, '#ffcc00');
+
+  if (e.hp <= 0) {
+    e.dead = true;
+    sfxDie();
+    spawnParticles(e.x - camX + e.w/2, e.y + e.h/2, e.color, 12, 4);
+    addFloatingText(e.x - camX, e.y - 20, `+${e.exp} EXP`, '#88ff88');
+    addFloatingText(e.x - camX, e.y - 36, `+${e.gold}💰`, '#ffcc00');
+    player.exp += e.exp;
+    player.gold += e.gold;
+    score += e.exp * 10;
+
+    const deadCount = enemies.filter(en => en.dead).length;
+    const total = enemies.length;
+    if (deadCount === total && !bossActive && !boss) {
+      setTimeout(() => spawnBoss(currentLevel), 1500);
+      showDialog('ВСЕ ВРАГИ ПОВЕРЖЕНЫ! ПОЯВИЛСЯ БОСС!!!', 'СИСТЕМА');
+    }
+    checkLevelUp();
+  }
+}
+
+function hitBoss(dmg) {
+  boss.hp -= dmg;
+  boss.flashTimer = 10;
+  spawnParticles(boss.x - camX + boss.w/2, boss.y + boss.h/2, boss.color, 6);
+  addFloatingText(boss.x - camX, boss.y - 15, `-${dmg}`, '#ff6600');
+
+  if (boss.hp <= 0) {
+    boss.dead = true;
+    bossActive = false;
+    sfxLevelUp();
+    spawnParticles(boss.x - camX + boss.w/2, boss.y + boss.h/2, boss.color, 20, 5);
+    addFloatingText(boss.x - camX, boss.y - 30, '🏆 БОСС ПОВЕРЖЕН!', '#ffcc00');
+    player.exp += 200;
+    player.gold += 50;
+    score += 5000;
+    player.wives++;
+    checkLevelUp();
+    updateHUD();
+
+    const bossData = BOSSES[currentLevel];
+    setTimeout(() => {
+      showDialog(`ПОЗДРАВЛЯЕМ! ${bossData.reward} теперь твоя!`, 'СИСТЕМА', 4000);
+      setTimeout(() => showLevelComplete(), 4200);
+    }, 1000);
+  }
+}
+
+// ===================== LEVEL UP =====================
+function checkLevelUp() {
+  while (player.exp >= player.expNext) {
+    player.exp -= player.expNext;
+    player.level++;
+    player.expNext = Math.floor(player.expNext * 1.4);
+    player.maxHp += 15 + player.upgrades.maxHp * 5;
+    player.hp = player.maxHp;
+    player.maxMp += 10;
+    player.mp = player.maxMp;
+    player.upgradePoints++;
+    sfxLevelUp();
+    addFloatingText(player.x, player.y - 40, `🌟 УРОВЕНЬ ${player.level}!`, '#ffcc00');
+    spawnAstralEffect(player.x + player.w/2, player.y + player.h/2);
+
+    const messages = [
+      'МОЙ АСТРАЛЬНЫЙ УРОВЕНЬ РАСТЁТ!',
+      'ЧАКРЫ ОТКРЫТЫ ШИРЕ!',
+      'СИЛА ЭКСТРАСЕНСОРИКИ УДВОЕНА!',
+      'УРИНОТЕРАПИЯ ЗАВЕРШИЛА ЦИКЛ!',
+    ];
+    showDialog(messages[Math.floor(Math.random()*messages.length)], 'ВИТ NHOC', 2000);
+  }
+  updateHUD();
+}
+
+// ===================== PICKUPS =====================
+function updatePickups() {
+  pickups.forEach(p => {
+    if (p.collected) return;
+    p.bobTimer += 0.05;
+    const px = p.x - camX;
+    const py = p.y + Math.sin(p.bobTimer) * 4;
+
+    if (Math.abs(px - player.x - player.w/2) < 20 && Math.abs(py - player.y - player.h/2) < 20) {
+      p.collected = true;
+      sfxPickup();
+      if (p.type === 'gold') {
+        player.gold += 20;
+        addFloatingText(px, py, '+20💰', '#ffcc00');
+      } else if (p.type === 'hp') {
+        const h = 30;
+        player.hp = Math.min(player.maxHp, player.hp + h);
+        addFloatingText(px, py, `+${h}❤️`, '#ff6666');
+      } else if (p.type === 'mp') {
+        player.mp = Math.min(player.maxMp, player.mp + 25);
+        addFloatingText(px, py, '+25🔮', '#8844ff');
+      } else if (p.type === 'wife') {
+        addFloatingText(px, py, '💍 ЖЕНА!', '#ff66aa');
+        spawnParticles(px, py, '#ff66aa', 15, 5);
+      }
+    }
+  });
+}
+
+// ===================== PLAYER UPDATE =====================
+function updatePlayer() {
+  if (player.dead) return;
+
+  const spd = 3.5 + player.upgrades.speed * 0.7;
+
+  if (keys.left) { player.vx = -spd; player.facing = -1; }
+  else if (keys.right) { player.vx = spd; player.facing = 1; }
+  else player.vx *= 0.75;
+
+  if ((keys.jump || keyJustPressed.jump) && player.onGround) {
+    player.vy = -12;
+    sfxJump();
+    keyJustPressed.jump = false;
+  }
+
+  if (keyJustPressed.attack) { doAttack(); keyJustPressed.attack = false; }
+  if (keyJustPressed.astral) { doAstralAttack(); keyJustPressed.astral = false; }
+  if (keyJustPressed.heal) { doHeal(); keyJustPressed.heal = false; }
+
+  player.vy += 0.55;
+  player.vy = Math.min(player.vy, 18);
+  player.x += player.vx;
+  player.y += player.vy;
+  resolvePlatformCollision(player);
+
+  player.invincible = Math.max(0, player.invincible - 1);
+  player.attackTimer = Math.max(0, player.attackTimer - 1);
+  player.attackAnim = Math.max(0, player.attackAnim - 1);
+  player.healCooldown = Math.max(0, player.healCooldown - 1);
+  player.astralCooldown = Math.max(0, player.astralCooldown - 1);
+
+  // Walk animation
+  player.walkTimer++;
+  if (Math.abs(player.vx) > 0.5 && player.walkTimer > 8) {
+    player.walkFrame = (player.walkFrame + 1) % 4;
+    player.walkTimer = 0;
+  }
+
+  // World bounds
+  if (player.x < 0) player.x = 0;
+  const maxX = LEVELS[currentLevel].scrollW - player.w;
+  if (player.x > maxX) player.x = maxX;
+
+  // Camera follow
+  const targetCamX = player.x - W/2 + player.w/2;
+  const maxCamX = LEVELS[currentLevel].scrollW - W;
+  camX = Math.max(0, Math.min(maxCamX, targetCamX));
+
+  // Fall death
+  if (player.y > H + 100) {
+    player.hp = 0;
+  }
+
+  // HP death
+  if (player.hp <= 0 && !player.dead) {
+    player.hp = 0;
+    player.dead = true;
+    sfxDie();
+    spawnParticles(player.x + player.w/2, player.y + player.h/2, '#ff4444', 20, 5);
+    setTimeout(showGameOver, 1500);
+  }
+
+  // MP regen
+  if (player.mp < player.maxMp) player.mp = Math.min(player.maxMp, player.mp + 0.03);
+
+  updateHUD();
+}
+
+// ===================== RENDERING =====================
+function drawBackground() {
+  const lv = LEVELS[currentLevel];
+  const [c1, c2] = lv.bg;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars/BG elements
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  for (let i = 0; i < 40; i++) {
+    const sx = ((i * 137 + camX * 0.2) % W + W) % W;
+    const sy = (i * 97) % (H * 0.7);
+    ctx.fillRect(sx, sy, 2, 2);
+  }
+
+  // Decorative BG
+  if (currentLevel === 0) {
+    // Forum grid lines
+    ctx.strokeStyle = 'rgba(100,150,200,0.1)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 64) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+  } else if (currentLevel === 1) {
+    // Mystical circles
+    ctx.strokeStyle = 'rgba(200,100,255,0.08)';
+    ctx.lineWidth = 2;
+    [100,200,300,500].forEach(r => {
+      ctx.beginPath();
+      ctx.arc(W/2, H/2, r, 0, Math.PI*2);
+      ctx.stroke();
+    });
+  } else if (currentLevel === 2) {
+    // DNA helices
+    ctx.strokeStyle = 'rgba(100,200,100,0.1)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x < W; x += 4) {
+      const y = H/2 + Math.sin(x * 0.05 + Date.now() * 0.001) * 80;
+      ctx.fillStyle = 'rgba(100,200,100,0.1)';
+      ctx.fillRect(x, y, 3, 3);
+    }
+  }
+}
+
+function drawPlatforms() {
+  const lv = LEVELS[currentLevel];
+  lv.platforms.forEach(p => {
+    const px = p.x - camX;
+    if (px + p.w < 0 || px > W) return;
+
+    ctx.fillStyle = p.color;
+    ctx.fillRect(px, p.y, p.w, p.h);
+    // Top highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.fillRect(px, p.y, p.w, 3);
+    // Bottom shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(px, p.y + p.h - 3, p.w, 3);
+
+    // Brick pattern
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    for (let bx = px; bx < px + p.w; bx += 32) {
+      ctx.fillRect(bx, p.y, 1, p.h);
+    }
+  });
+}
+
+function drawPlayer() {
+  const px = player.x;
+  const py = player.y;
+
+  if (player.invincible > 0 && Math.floor(player.invincible / 5) % 2 === 0) return;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.ellipse(px + player.w/2, player.y + player.h + 2, player.w/2, 4, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Astral glow when using ability
+  if (player.astralCooldown > 100) {
+    ctx.save();
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = '#8844ff';
+    ctx.restore();
+  }
+
+  const flip = player.facing === -1;
+
+  // Draw using pixel art
+  ctx.save();
+  if (flip) {
+    ctx.translate(px + player.w, py);
+    ctx.scale(-1, 1);
+  } else {
+    ctx.translate(px, py);
+  }
+
+  // Body - robe
+  ctx.fillStyle = '#993300';
+  ctx.fillRect(0, 12, 20, 14);
+
+  // Head
+  ctx.fillStyle = '#cc9955';
+  ctx.fillRect(2, 0, 16, 14);
+
+  // Eyes
+  ctx.fillStyle = '#222222';
+  ctx.fillRect(5, 4, 3, 3);
+  ctx.fillRect(12, 4, 3, 3);
+
+  // Nose
+  ctx.fillStyle = '#aa7744';
+  ctx.fillRect(9, 7, 2, 2);
+
+  // Mouth - grin
+  ctx.fillStyle = '#663300';
+  ctx.fillRect(6, 10, 8, 2);
+
+  // Hat (astral hat)
+  ctx.fillStyle = '#551188';
+  ctx.fillRect(1, -5, 18, 6);
+  ctx.fillRect(4, -11, 12, 7);
+  // Star on hat
+  ctx.fillStyle = '#ffcc00';
+  ctx.fillRect(8, -9, 4, 4);
+
+  // Arms - walking animation
+  const armOffset = Math.sin(player.walkFrame * Math.PI/2) * 3;
+  ctx.fillStyle = '#cc9955';
+  ctx.fillRect(-3, 14 + armOffset, 5, 8);
+  ctx.fillRect(18, 14 - armOffset, 5, 8);
+
+  // Attack arm extension
+  if (player.attackAnim > 0) {
+    ctx.fillStyle = '#cc9955';
+    ctx.fillRect(20, 12, 12, 5);
+    ctx.fillStyle = '#ffcc00';
+    ctx.fillRect(30, 10, 8, 8);
+  }
+
+  // Legs
+  const legOffset = Math.sin(player.walkFrame * Math.PI/2) * 4;
+  ctx.fillStyle = '#333333';
+  ctx.fillRect(2, 26 + legOffset, 7, 8);
+  ctx.fillRect(11, 26 - legOffset, 7, 8);
+
+  ctx.restore();
+
+  // MP bar (astral cooldown indicator)
+  if (player.astralCooldown > 0) {
+    const barW = player.w;
+    const pct = player.astralCooldown / 120;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(px, py - 8, barW, 4);
+    ctx.fillStyle = '#8844ff';
+    ctx.fillRect(px, py - 8, barW * (1 - pct), 4);
+  }
+}
+
+function drawEnemy(e) {
+  if (e.dead) return;
+  const ex = e.x - camX;
+  if (ex + e.w < 0 || ex > W + 50) return;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(ex + e.w/2, e.y + e.h + 2, e.w/2, 3, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  const flash = e.flashTimer > 0 && Math.floor(e.flashTimer/3) % 2 === 0;
+
+  ctx.save();
+  if (flash) {
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = '#ffffff';
+  }
+
+  // Body
+  ctx.fillStyle = flash ? '#ffffff' : e.color;
+  ctx.fillRect(ex, e.y, e.w, e.h);
+
+  ctx.fillStyle = flash ? '#ffffff' : (parseInt(e.color.slice(1), 16) > 0x888888 ? '#333' : '#fff');
+
+  // Eyes
+  ctx.fillStyle = flash ? '#ff0000' : '#222222';
+  const ew = Math.max(2, e.w * 0.15);
+  ctx.fillRect(ex + e.w*0.25, e.y + e.h*0.25, ew, ew);
+  ctx.fillRect(ex + e.w*0.6, e.y + e.h*0.25, ew, ew);
+
+  // Angry mouth
+  ctx.fillStyle = flash ? '#ffffff' : '#cc0000';
+  ctx.fillRect(ex + e.w*0.25, e.y + e.h*0.6, e.w*0.5, ew);
+
+  ctx.restore();
+
+  // HP bar
+  const hpPct = e.hp / e.maxHp;
+  const bW = e.w + 8;
+  ctx.fillStyle = '#330000';
+  ctx.fillRect(ex - 4, e.y - 8, bW, 5);
+  ctx.fillStyle = hpPct > 0.5 ? '#44cc44' : hpPct > 0.25 ? '#cccc44' : '#cc4444';
+  ctx.fillRect(ex - 4, e.y - 8, bW * hpPct, 5);
+
+  // Name tag
+  ctx.fillStyle = '#ffcc00';
+  ctx.font = '9px monospace';
+  ctx.fillText(e.name, ex, e.y - 12);
+}
+
+function drawBoss() {
+  if (!boss || boss.dead) return;
+  const bx = boss.x - camX;
+  if (bx + boss.w < 0 || bx > W + 100) return;
+
+  const flash = boss.flashTimer > 0 && Math.floor(boss.flashTimer/3) % 2 === 0;
+
+  ctx.save();
+
+  // Glow
+  ctx.shadowBlur = 20;
+  ctx.shadowColor = boss.color;
+
+  // Body
+  ctx.fillStyle = flash ? '#ffffff' : boss.color;
+  ctx.fillRect(bx, boss.y, boss.w, boss.h);
+
+  // Details
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = flash ? '#ff0000' : '#ff0000';
+  ctx.fillRect(bx + boss.w*0.2, boss.y + boss.h*0.2, boss.w*0.15, boss.w*0.15);
+  ctx.fillRect(bx + boss.w*0.6, boss.y + boss.h*0.2, boss.w*0.15, boss.w*0.15);
+
+  ctx.fillStyle = flash ? '#ffffff' : '#ffaa00';
+  ctx.fillRect(bx + boss.w*0.25, boss.y + boss.h*0.55, boss.w*0.5, boss.w*0.1);
+
+  // Crown/hat based on phase
+  ctx.fillStyle = '#ffcc00';
+  ctx.fillRect(bx + boss.w*0.1, boss.y - 15, boss.w*0.8, 15);
+  if (boss.phase >= 1) {
+    ctx.fillStyle = '#ff4400';
+    ctx.fillRect(bx + boss.w*0.3, boss.y - 25, boss.w*0.4, 12);
+  }
+
+  ctx.restore();
+
+  // Phase indicator
+  const phases = ['😤','😡','💀'];
+  ctx.font = '20px serif';
+  ctx.fillText(phases[boss.phase] || '😤', bx + boss.w/2 - 10, boss.y - 30);
+}
+
+function drawBossHPBar() {
+  if (!bossHpBar || !boss) return;
+  const bDef = BOSSES[currentLevel];
+  const hpPct = Math.max(0, boss.hp / boss.maxHp);
+  const barX = W/2 - 200, barY = 50, barW = 400, barH = 20;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(barX - 2, barY - 2, barW + 4, barH + 4);
+
+  ctx.fillStyle = '#330000';
+  ctx.fillRect(barX, barY, barW, barH);
+
+  const grad = ctx.createLinearGradient(barX, 0, barX + barW * hpPct, 0);
+  grad.addColorStop(0, '#ff0000');
+  grad.addColorStop(0.5, '#ff6600');
+  grad.addColorStop(1, '#ffcc00');
+  ctx.fillStyle = grad;
+  ctx.fillRect(barX, barY, barW * hpPct, barH);
+
+  ctx.strokeStyle = '#ff6600';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(barX, barY, barW, barH);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${bDef.name} — ${Math.ceil(boss.hp)}/${boss.maxHp}`, W/2, barY + 14);
+  ctx.textAlign = 'left';
+}
+
+function drawPickups() {
+  pickups.forEach(p => {
+    if (p.collected) return;
+    const px = p.x - camX;
+    const py = p.y + Math.sin(Date.now() * 0.003 + p.bobTimer) * 5;
+
+    ctx.save();
+    ctx.shadowBlur = 10;
+
+    if (p.type === 'wife') {
+      ctx.shadowColor = '#ff66aa';
+      // Draw wife sprite (simple)
+      ctx.fillStyle = '#ff66aa';
+      ctx.fillRect(px - 8, py - 12, 16, 20);
+      ctx.fillStyle = '#ffaacc';
+      ctx.fillRect(px - 6, py - 20, 12, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '18px serif';
+      ctx.fillText('💍', px - 6, py + 5);
+    } else if (p.type === 'gold') {
+      ctx.shadowColor = '#ffcc00';
+      ctx.fillStyle = '#ffcc00';
+      ctx.beginPath();
+      ctx.arc(px, py, 8, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#996600';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('$', px, py + 4);
+      ctx.textAlign = 'left';
+    } else if (p.type === 'hp') {
+      ctx.shadowColor = '#ff4444';
+      ctx.fillStyle = '#ff4444';
+      ctx.fillRect(px - 4, py - 10, 8, 20);
+      ctx.fillRect(px - 10, py - 4, 20, 8);
+    } else if (p.type === 'mp') {
+      ctx.shadowColor = '#8844ff';
+      ctx.fillStyle = '#8844ff';
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2 / 5) - Math.PI / 2;
+        const r = i % 2 === 0 ? 10 : 5;
+        if (i === 0) ctx.moveTo(px + Math.cos(a)*r, py + Math.sin(a)*r);
+        else ctx.lineTo(px + Math.cos(a)*r, py + Math.sin(a)*r);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
+function drawProjectiles() {
+  projectiles.forEach(p => {
+    ctx.save();
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = p.color;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size/2, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.globalAlpha = p.life / 50;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawFloatingTexts() {
+  floatingTexts.forEach(t => {
+    ctx.globalAlpha = Math.min(1, t.life / 20);
+    ctx.fillStyle = t.color;
+    ctx.font = 'bold 13px monospace';
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(t.text, t.x, t.y);
+    ctx.fillText(t.text, t.x, t.y);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawHUD() {
+  // Heal cooldown bar
+  if (player.healCooldown > 0) {
+    const pct = player.healCooldown / 300;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(10, H - 20, 100, 8);
+    ctx.fillStyle = '#44cc44';
+    ctx.fillRect(10, H - 20, 100 * (1 - pct), 8);
+    ctx.fillStyle = '#aaa';
+    ctx.font = '9px monospace';
+    ctx.fillText('💊 КД', 115, H - 13);
+  }
+
+  // Astral cooldown
+  if (player.astralCooldown > 0) {
+    const pct = player.astralCooldown / 120;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(10, H - 32, 100, 8);
+    ctx.fillStyle = '#8844ff';
+    ctx.fillRect(10, H - 32, 100 * (1 - pct), 8);
+    ctx.fillStyle = '#aaa';
+    ctx.font = '9px monospace';
+    ctx.fillText('🔮 КД', 115, H - 25);
+  }
+
+  // Wives display
+  for (let i = 0; i < 5; i++) {
+    ctx.font = '16px serif';
+    ctx.fillText(i < player.wives ? '💍' : '💔', W - 30 - (4-i)*22, H - 50);
+  }
+
+  // Score
+  ctx.fillStyle = '#ffcc00';
+  ctx.font = '11px monospace';
+  ctx.fillText(`ОЧКИ: ${score}`, 10, H - 45);
+}
+
+// ===================== UPDATE LOOP =====================
+function updateParticles() {
+  particles = particles.filter(p => {
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.15;
+    p.life--;
+    p.size = Math.max(0.5, p.size - 0.05);
+    return p.life > 0;
+  });
+}
+
+function updateFloatingTexts() {
+  floatingTexts = floatingTexts.filter(t => {
+    t.y += t.vy;
+    t.life--;
+    return t.life > 0;
+  });
+}
+
+let lastTime = 0;
+function gameLoop(timestamp) {
+  const dt = Math.min(32, timestamp - lastTime);
+  lastTime = timestamp;
+
+  if (gameState !== 'playing') {
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  drawBackground();
+  drawPlatforms();
+  drawPickups();
+
+  updatePlayer();
+  updateEnemies(dt);
+  if (bossActive) updateBoss(dt);
+  updateProjectiles();
+  updateParticles();
+  updateFloatingTexts();
+  updatePickups();
+
+  enemies.forEach(drawEnemy);
+  drawBoss();
+  drawProjectiles();
+  drawPlayer();
+  drawParticles();
+  drawFloatingTexts();
+  drawBossHPBar();
+  drawHUD();
+
+  keyJustPressed = {};
+
+  requestAnimationFrame(gameLoop);
+}
+
+// ===================== HUD UPDATE =====================
+function updateHUD() {
+  document.getElementById('hpVal').textContent = Math.ceil(player.hp);
+  document.getElementById('mpVal').textContent = Math.ceil(player.mp);
+  document.getElementById('goldVal').textContent = player.gold;
+  document.getElementById('lvlVal').textContent = player.level;
+  document.getElementById('expVal').textContent = player.exp;
+  document.getElementById('expMax').textContent = player.expNext;
+  document.getElementById('wivesVal').textContent = player.wives;
+  document.getElementById('stageVal').textContent = currentLevel + 1;
+}
+
+// ===================== SCREEN MANAGEMENT =====================
+function showLevelComplete() {
+  const lv = LEVELS[currentLevel];
+  document.getElementById('lcText').innerHTML =
+    `Уровень: ${lv.name}<br>Счёт: ${score}<br>Жён собрано: ${player.wives}/5<br>💰 Золото: ${player.gold}`;
+  document.getElementById('levelComplete').style.display = 'block';
+  gameState = 'paused';
+  playMusic('win');
+}
+
+function showGameOver() {
+  const msgs = [
+    'Скептики победили! Астрал оказался бессилен...',
+    'Уринотерапия не помогла от физического урона.',
+    'Модератор выдал вечный бан.',
+    'Гомеопатические пилюли закончились в самый неподходящий момент.',
+  ];
+  document.getElementById('goText').textContent = msgs[Math.floor(Math.random()*msgs.length)];
+  document.getElementById('gameOver').style.display = 'block';
+  gameState = 'gameover';
+}
+
+function nextLevel() {
+  document.getElementById('levelComplete').style.display = 'none';
+  currentLevel++;
+  if (currentLevel >= LEVELS.length) {
+    showWinScreen();
+    return;
+  }
+  player.upgradePoints++;
+  showUpgrade();
+  loadLevel(currentLevel);
+  gameState = 'playing';
+}
+
+function showWinScreen() {
+  gameState = 'gameover';
+  ctx.fillStyle = 'rgba(0,0,0,0.9)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffcc00';
+  ctx.font = 'bold 28px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('🏆 ВИТ NHOC ПОБЕДИЛ! 🏆', W/2, H/2 - 80);
+  ctx.font = '18px monospace';
+  ctx.fillStyle = '#ff66aa';
+  ctx.fillText('5 ЖЁН СОБРАНЫ!', W/2, H/2 - 40);
+  ctx.fillStyle = '#aaa';
+  ctx.font = '14px monospace';
+  ctx.fillText(`Финальный счёт: ${score}`, W/2, H/2);
+  ctx.fillText(`Уровень: ${player.level} | Золото: ${player.gold}`, W/2, H/2 + 30);
+  ctx.fillStyle = '#888888';
+  ctx.font = '12px monospace';
+  ctx.fillText('Жена Клавдия: ✓  Нинель: ✓  Зинаида: ✓  Нюра: ✓  Люба: ✓', W/2, H/2 + 70);
+  ctx.fillStyle = '#ff6600';
+  ctx.font = '13px monospace';
+  ctx.fillText('Астральный Гарем 5000 основан! Уринотерапия торжествует!', W/2, H/2 + 100);
+  ctx.textAlign = 'left';
+  playMusic('win');
+}
+
+function restartLevel() {
+  document.getElementById('gameOver').style.display = 'none';
+  player.hp = player.maxHp;
+  loadLevel(currentLevel);
+  gameState = 'playing';
+}
+
+function goToStart() {
+  document.getElementById('gameOver').style.display = 'none';
+  document.getElementById('startScreen').style.display = 'flex';
+  gameState = 'start';
+}
+
+// ===================== UPGRADE SYSTEM =====================
+const UPGRADE_DEFS = [
+  { key: 'attack', icon: '⚔️', name: 'СИЛА АСТРАЛ-УДАРА', desc: 'Урон +5 за уровень', max: 5 },
+  { key: 'speed', icon: '💨', name: 'СКОРОСТЬ ЧАКР', desc: 'Скорость +0.7 за уровень', max: 5 },
+  { key: 'maxHp', icon: '❤️', name: 'ЗАПАС ПРАНЫ', desc: 'Макс. HP +15 за уровень', max: 5 },
+  { key: 'astral', icon: '🔮', name: 'АСТРАЛЬНАЯ МОЩЬ', desc: 'Астрал урон +10, дальность +40', max: 5 },
+  { key: 'urine', icon: '💊', name: 'УРИНОТЕРАПИЯ+', desc: 'Лечение +10 за уровень', max: 5 },
+  { key: 'speed', icon: '⚡', name: 'ФЛУД-ШТОРМ', desc: 'Скорость атаки +20%', max: 3 },
+];
+
+function showUpgrade() {
+  document.getElementById('levelComplete').style.display = 'none';
+  document.getElementById('upgradePoints').textContent = player.upgradePoints;
+  const grid = document.getElementById('upgradeGrid');
+  grid.innerHTML = '';
+  UPGRADE_DEFS.forEach((u, i) => {
+    const cur = player.upgrades[u.key] || 0;
+    const div = document.createElement('div');
+    div.className = 'upgrade-item';
+    div.innerHTML = `
+      <h4>${u.icon} ${u.name}</h4>
+      <p>${u.desc}</p>
+      <p style="color:#ffcc00">Уровень: ${cur}/${u.max}</p>
+      <button class="btn" onclick="buyUpgrade('${u.key}',${u.max})"
+        ${player.upgradePoints <= 0 || cur >= u.max ? 'disabled' : ''}>
+        КУПИТЬ (1 очко)
+      </button>
+    `;
+    grid.appendChild(div);
+  });
+  document.getElementById('upgradeScreen').style.display = 'flex';
+  gameState = 'paused';
+}
+
+function buyUpgrade(key, max) {
+  if (player.upgradePoints <= 0) return;
+  if (player.upgrades[key] >= max) return;
+  player.upgrades[key]++;
+  player.upgradePoints--;
+
+  if (key === 'maxHp') {
+    player.maxHp += 15;
+    player.hp = Math.min(player.hp + 15, player.maxHp);
+  }
+
+  sfxPickup();
+  showUpgrade(); // refresh
+}
+
+function hideUpgrade() {
+  document.getElementById('upgradeScreen').style.display = 'none';
+  gameState = 'playing';
+}
+
+// ===================== MAP SCREEN =====================
+function showMap() {
+  const mapCanvas = document.getElementById('mapCanvas');
+  const mctx = mapCanvas.getContext('2d');
+  mctx.fillStyle = '#0a0a2a';
+  mctx.fillRect(0, 0, 600, 300);
+
+  // Draw world map
+  const nodes = [
+    {x:80,y:200,name:'ФОРУМ\nGAMEDEV.RU',level:0},
+    {x:220,y:150,name:'РЫНОК\nЭКСТРАСЕНСОВ',level:1},
+    {x:380,y:120,name:'БАШНЯ\nГУРУ',level:2},
+    {x:500,y:100,name:'АСТРАЛЬНЫЙ\nГАРЕМ',level:3},
+  ];
+
+  // Paths
+  mctx.strokeStyle = '#445566';
+  mctx.lineWidth = 4;
+  mctx.setLineDash([8, 4]);
+  for (let i = 0; i < nodes.length - 1; i++) {
+    mctx.beginPath();
+    mctx.moveTo(nodes[i].x, nodes[i].y);
+    mctx.lineTo(nodes[i+1].x, nodes[i+1].y);
+    mctx.stroke();
+  }
+  mctx.setLineDash([]);
+
+  nodes.forEach((n, i) => {
+    const unlocked = i <= currentLevel;
+    const current = i === currentLevel;
+
+    mctx.beginPath();
+    mctx.arc(n.x, n.y, 22, 0, Math.PI*2);
+    mctx.fillStyle = current ? '#ff6600' : unlocked ? '#336633' : '#333333';
+    mctx.fill();
+    mctx.strokeStyle = current ? '#ffcc00' : '#666666';
+    mctx.lineWidth = 3;
+    mctx.stroke();
+
+    mctx.fillStyle = '#ffffff';
+    mctx.font = 'bold 11px monospace';
+    mctx.textAlign = 'center';
+    mctx.fillText(unlocked ? (current ? '⭐' : '✓') : '🔒', n.x, n.y + 5);
+
+    const lines = n.name.split('\n');
+    mctx.fillStyle = current ? '#ffcc00' : unlocked ? '#aaccaa' : '#666666';
+    mctx.font = '10px monospace';
+    lines.forEach((l, li) => mctx.fillText(l, n.x, n.y + 35 + li * 13));
+  });
+  mctx.textAlign = 'left';
+
+  document.getElementById('mapScreen').style.display = 'flex';
+}
+
+function hideMap() {
+  document.getElementById('mapScreen').style.display = 'none';
+  if (gameState === 'paused') gameState = 'playing';
+}
+
+// ===================== CONTROLS =====================
+function showControls() {
+  const ci = document.getElementById('controlsInfo');
+  ci.style.display = ci.style.display === 'none' ? 'block' : 'none';
+}
+
+document.addEventListener('keydown', e => {
+  initAudio();
+  const prev = { ...keys };
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+  if ((e.key === 'ArrowUp' || e.key === 'z' || e.key === 'Z' || e.key === ' ') && !prev.jump) {
+    keys.jump = true; keyJustPressed.jump = true;
+  }
+  if ((e.key === 'x' || e.key === 'X') && !prev.attack) {
+    keys.attack = true; keyJustPressed.attack = true;
+  }
+  if ((e.key === 'c' || e.key === 'C') && !prev.astral) {
+    keys.astral = true; keyJustPressed.astral = true;
+  }
+  if ((e.key === 'v' || e.key === 'V') && !prev.heal) {
+    keys.heal = true; keyJustPressed.heal = true;
+  }
+  if (e.key === 'm' || e.key === 'M') {
+    if (gameState === 'playing') { showMap(); gameState = 'paused'; }
+    else if (gameState === 'paused') hideMap();
+  }
+  if (e.key === 'p' || e.key === 'P') {
+    if (gameState === 'playing') gameState = 'paused';
+    else if (gameState === 'paused') gameState = 'playing';
+  }
+  e.preventDefault();
+});
+
+document.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  if (e.key === 'ArrowUp' || e.key === 'z' || e.key === 'Z' || e.key === ' ') keys.jump = false;
+  if (e.key === 'x' || e.key === 'X') keys.attack = false;
+  if (e.key === 'c' || e.key === 'C') keys.astral = false;
+  if (e.key === 'v' || e.key === 'V') keys.heal = false;
+});
+
+// ===================== MOBILE CONTROLS =====================
+function checkMobile() {
+  if (window.innerWidth <= 900 || 'ontouchstart' in window) {
+    document.getElementById('mobileControls').style.display = 'block';
+    canvas.style.width = '100vw';
+    canvas.style.height = 'auto';
+  }
+}
+window.addEventListener('resize', checkMobile);
+checkMobile();
+
+// ===================== START SCREEN ANIMATION =====================
+function drawStartScreen() {
+  const sc = document.getElementById('startCanvas');
+  const sctx = sc.getContext('2d');
+
+  const t = Date.now() * 0.001;
+
+  sctx.fillStyle = '#0a0010';
+  sctx.fillRect(0, 0, 800, 480);
+
+  // Stars
+  for (let i = 0; i < 80; i++) {
+    const sx = (i * 173 % 800);
+    const sy = (i * 97 % 480);
+    const brightness = 0.3 + Math.sin(t * 2 + i) * 0.3;
+    sctx.globalAlpha = brightness;
+    sctx.fillStyle = '#ffffff';
+    sctx.fillRect(sx, sy, 2, 2);
+  }
+  sctx.globalAlpha = 1;
+
+  // Mystical circles
+  for (let r = 50; r < 300; r += 50) {
+    sctx.beginPath();
+    sctx.arc(400, 240, r + Math.sin(t + r*0.1) * 5, 0, Math.PI*2);
+    sctx.strokeStyle = `rgba(136,68,255,${0.1 + Math.sin(t*0.5+r*0.01)*0.05})`;
+    sctx.lineWidth = 1;
+    sctx.stroke();
+  }
+
+  // Vit Nhoc character on start screen
+  sctx.save();
+  sctx.translate(380, 200 + Math.sin(t) * 8);
+
+  // Hat
+  sctx.fillStyle = '#551188';
+  sctx.fillRect(-20, -45, 40, 12);
+  sctx.fillRect(-12, -65, 24, 22);
+  sctx.fillStyle = '#ffcc00';
+  sctx.fillRect(-4, -60, 8, 8);
+  // Stars on hat
+  [-15, 15].forEach(ox => {
+    sctx.fillStyle = '#ff6600';
+    sctx.fillRect(ox - 2, -55, 4, 4);
+  });
+
+  // Head
+  sctx.fillStyle = '#cc9955';
+  sctx.fillRect(-18, -32, 36, 30);
+
+  // Eyes
+  sctx.fillStyle = '#222222';
+  sctx.fillRect(-10, -24, 6, 6);
+  sctx.fillRect(4, -24, 6, 6);
+
+  // Grin
+  sctx.fillStyle = '#cc3300';
+  sctx.fillRect(-8, -12, 16, 4);
+  sctx.fillStyle = '#ffffff';
+  [-4, 0, 4].forEach(ox => sctx.fillRect(ox - 1, -12, 2, 3));
+
+  // Robe
+  sctx.fillStyle = '#993300';
+  sctx.fillRect(-20, -2, 40, 36);
+  // Rune on robe
+  sctx.fillStyle = '#ffcc00';
+  sctx.font = '20px serif';
+  sctx.textAlign = 'center';
+  sctx.fillText('⚗', 0, 22);
+
+  // Arms waving
+  sctx.fillStyle = '#cc9955';
+  sctx.fillRect(-36, 5 + Math.sin(t*2)*8, 18, 10);
+  sctx.fillRect(20, 5 - Math.sin(t*2)*8, 18, 10);
+
+  // Hands with symbols
+  sctx.font = '14px serif';
+  sctx.fillText('🔮', -34, 18 + Math.sin(t*2)*8);
+  sctx.fillText('💊', 22, 18 - Math.sin(t*2)*8);
+
+  // Legs
+  sctx.fillStyle = '#333333';
+  sctx.fillRect(-12, 34, 10, 16);
+  sctx.fillRect(2, 34, 10, 16);
+  sctx.restore();
+  sctx.textAlign = 'left';
+
+  // Wives dancing in background
+  const wifePositions = [150, 250, 550, 650, 730];
+  wifePositions.forEach((wx, i) => {
+    sctx.save();
+    sctx.translate(wx, 320 + Math.sin(t*1.5 + i*1.2) * 10);
+    sctx.fillStyle = '#ffaacc';
+    sctx.fillRect(-8, -16, 16, 24);
+    sctx.fillStyle = '#ff66aa';
+    sctx.fillRect(-6, -24, 12, 10);
+    sctx.fillStyle = '#222222';
+    sctx.fillRect(-4, -20, 2, 2);
+    sctx.fillRect(2, -20, 2, 2);
+    sctx.font = '10px serif';
+    sctx.textAlign = 'center';
+    sctx.fillText('❤️', 0, -28);
+    sctx.restore();
+  });
+  sctx.textAlign = 'left';
+
+  // Floating memes
+  const memes = ['УРИНОТЕРАПИЯ РАБОТАЕТ!', 'АСТРАЛ ОТКРЫЛСЯ!', 'ЧАКРЫ РАЗБЛОКИРОВАНЫ!', 'ГОМЕОПАТИЯ СПАСЁТ МИР!', 'ЭКСТРАСЕНС LEVEL 99'];
+  memes.forEach((m, i) => {
+    const mx = (i * 200 + t * 20) % 900 - 50;
+    const my = 50 + i * 70;
+    sctx.globalAlpha = 0.4;
+    sctx.fillStyle = '#ff6600';
+    sctx.font = '11px monospace';
+    sctx.fillText(m, mx, my);
+  });
+  sctx.globalAlpha = 1;
+
+  if (gameState === 'start') requestAnimationFrame(drawStartScreen);
+}
+
+// ===================== GAME START =====================
+function startGame() {
+  initAudio();
+  document.getElementById('startScreen').style.display = 'none';
+  currentLevel = 0;
+  score = 0;
+  player.level = 1; player.exp = 0; player.expNext = 100;
+  player.hp = 100; player.maxHp = 100;
+  player.mp = 50; player.maxMp = 50;
+  player.gold = 0; player.wives = 0;
+  player.upgrades = { attack:0, speed:0, maxHp:0, astral:0, urine:0 };
+  player.upgradePoints = 0;
+  gameState = 'playing';
+  loadLevel(0);
+  updateHUD();
+}
+
+// Init
+drawStartScreen();
+requestAnimationFrame(gameLoop);
+
+// Add saved progress indicator
+const savedLevel = localStorage.getItem('vitNhocLevel');
+if (savedLevel) {
+  const continueBtn = document.createElement('button');
+  continueBtn.className = 'btn';
+  continueBtn.style.cssText = 'font-size:14px;padding:10px 30px;';
+  continueBtn.textContent = `▶ ПРОДОЛЖИТЬ (Уровень ${parseInt(savedLevel)+1})`;
+  continueBtn.onclick = () => {
+    currentLevel = parseInt(savedLevel) || 0;
+    startGame();
+  };
+  document.querySelector('#startScreen > div').insertBefore(continueBtn,
+    document.querySelector('#startScreen .btn'));
+}
+
+// Autosave
+setInterval(() => {
+  if (gameState === 'playing') localStorage.setItem('vitNhocLevel', currentLevel);
+}, 10000);
+</script>
+</body>
+</html>
 
